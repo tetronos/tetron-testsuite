@@ -110,6 +110,7 @@ run-list.txt          -- master test catalog; uncomment a line to include it in 
 bin/tetron-testsuite   -- the runner: reads run-list.txt, executes each enabled test, prints a summary
 lib/common.sh          -- logging, hosts.conf parsing, local/ssh command wrapper, tetron JSON helpers
 lib/topology.sh         -- N-node/M-network VM topology generation (vagrant-libvirt) and lifecycle
+lib/windows.sh          -- Windows node helpers (declared node over ssh, encoded PowerShell, package install)
 templates/Vagrantfile.tmpl -- template rendered by lib/topology.sh
 assets/                 -- helper programs a test uploads into a VM (vm_upload) and runs there
 tests/*.sh              -- one file per test, metadata header + body
@@ -144,6 +145,24 @@ TESTSUITE_VM_BOX=generic/rocky9 ./bin/tetron-testsuite core-smoke
 
 # Override log directory for one run
 TESTSUITE_LOG_DIR=/tmp/test-logs ./bin/tetron-testsuite regression
+```
+
+## Windows lane
+
+Tests whose id starts with `windows-` put a Windows 10/11 (x86_64) node into the topology next to the usual Linux VMs. The Windows node is not created by this suite (there is no Vagrant box for client Windows); it is any reachable Windows machine you declare, a VM or real hardware, with OpenSSH Server and key login to an Administrator account. Without these variables every `windows-` test skips:
+
+| Variable | What it is |
+|---|---|
+| `TESTSUITE_WIN_SSH` | ssh target of an Administrator account on the node, e.g. `admin@192.0.2.10` |
+| `TESTSUITE_WIN_PACKAGE` | path on the controller to `tetron-x86_64-windows.zip` (a release asset, or built on Windows with tetron's `contrib/package-windows.ps1`) |
+| `TESTSUITE_WIN_RESET` | optional: a command run on the controller before the test to return the node to a clean state, e.g. a script that restores a VM snapshot |
+
+The Windows node keeps its tetron identity between runs (uninstall keeps `%ProgramData%\tetron`), so a `windows-` test leaves every network already saved on the node and uninstalls tetron when it ends. Do not point it at a Windows machine whose tetron networks you want to keep. Helpers are in `lib/windows.sh`; commands reach the node as base64-encoded PowerShell, so the node's default ssh shell does not matter.
+
+```bash
+TESTSUITE_WIN_SSH=admin@192.0.2.10 \
+TESTSUITE_WIN_PACKAGE=~/Downloads/tetron-x86_64-windows.zip \
+  ./bin/tetron-testsuite windows-interop
 ```
 
 ## Output and logs
