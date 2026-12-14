@@ -9,6 +9,7 @@
 
 regression
 core-smoke
+roster-access
 join-invite-input
 #install-path-override
 #rsync-transfer
