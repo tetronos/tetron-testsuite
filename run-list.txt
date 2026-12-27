@@ -23,3 +23,6 @@ coordinator-reconnect
 oversized-udp-fragmentation
 reconnect-storm
 offline-age
+invite-revoke
+selfcapture-route
+resume-and-key-only
