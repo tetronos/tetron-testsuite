@@ -25,4 +25,5 @@ reconnect-storm
 offline-age
 invite-revoke
 selfcapture-route
+tun-name
 resume-and-key-only

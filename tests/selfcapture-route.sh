@@ -81,11 +81,11 @@ main() {
 	sleep 15
 	port="$(on node1 "ip rule list" | sed -n 's/.*sport \([0-9]*\) lookup 52369.*/\1/p' | head -n1)"
 	ip2="$(json_get '.networks[0].peers[0].ip' "$(on node1 "tetron status --json")")"
-	lan2="$(on node2 "ip -4 -o addr show scope global | grep -v tun | head -n1" | sed -E 's/.*inet ([0-9.]+).*/\1/')"
+	lan2="$(on node2 "ip -4 -o addr show scope global | grep -vE 'tun|tetron' | head -n1" | sed -E 's/.*inet ([0-9.]+).*/\1/')"
 	[[ -n "$port" && -n "$ip2" && -n "$lan2" ]] || fatal "selfcapture-route: missing data (port=$port ip=$ip2 lan=$lan2)"
 
 	expect "the old rule is gone and there is exactly one" '^1$' "$(on node1 "ip rule list | grep -c 'lookup 52369'" | tr -dc 0-9)"
-	expect "an application reaches the overlay address through the tunnel" 'dev tun' "$(route_of node1 "$ip2")"
+	expect "an application reaches the overlay address through the tunnel" 'dev (tun|tetron)' "$(route_of node1 "$ip2")"
 	expect "tetron's own port can not" 'unreachable|No route to host' "$(route_of node1 "$ip2" "$port")"
 	out="$(route_of node1 "$lan2" "$port")"
 	expect "a peer on the local network is still reached directly" "$lan2 dev" "$out"
